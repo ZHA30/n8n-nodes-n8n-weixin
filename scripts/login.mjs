@@ -188,14 +188,23 @@ export async function bindAccount({
 }
 
 // Terminal interface
+async function terminalQrRenderer() {
+  let QRCode;
+  try { ({ default: QRCode } = await import('qrcode')); }
+  catch {
+    throw new LoginError('Unable to load QR dependencies. Run npm ci in this package directory, then retry node scripts/login.mjs.');
+  }
+  return async (content) => {
+    try { return await QRCode.toString(content, { type: 'terminal', small: true, errorCorrectionLevel: 'L' }); }
+    catch { throw new LoginError('Unable to render the login QR code in the terminal. Please retry.'); }
+  };
+}
+
 /** Terminal-only UI. QR codes, PINs and credentials stay in process memory. */
 export function createLoginSession({
   api, otherOwner = false, timeoutMs = 600_000,
   input = process.stdin, output = process.stderr,
-  renderQr = async (content) => {
-    const { default: QRCode } = await import('qrcode');
-    return QRCode.toString(content, { type: 'terminal', small: true, errorCorrectionLevel: 'L' });
-  },
+  renderQr,
   flow = bindAccount,
 } = {}) {
   const controller = new AbortController();
@@ -209,11 +218,13 @@ export function createLoginSession({
   }, timeoutMs);
   const done = Promise.resolve().then(async () => {
     try {
+      const drawQr = renderQr ?? await terminalQrRenderer();
+      controller.signal.throwIfAborted();
       const credentials = await flow({
         api, otherOwner, signal: controller.signal,
         async onState(state) {
           controller.signal.throwIfAborted();
-          if (state.qrContent) image = await renderQr(state.qrContent);
+          if (state.qrContent) image = await drawQr(state.qrContent);
           controller.signal.throwIfAborted();
           if (['confirmed', 'refreshing'].includes(state.status)) image = '';
           const frame = `Connect Weixin\n\n${image ? image + '\n' : ''}${state.message}\n\nCtrl+C to cancel\n`;

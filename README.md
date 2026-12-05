@@ -6,7 +6,7 @@ Connect Weixin direct messages to n8n workflows and AI Agents.
 
 Two nodes and a terminal login script handle messages, conversations, attachments, and replies.
 
-- **Login**: Run `node scripts/login.mjs` to obtain credentials through terminal QR login without saving them locally.
+- **Login**: Run `npm ci` and then `node scripts/login.mjs` to obtain credentials through terminal QR login without saving them locally.
 - **Trigger**: Set a unique command such as `/ai` to select the workflow for subsequent messages from the bound user.
 - **Reply**: Choose an immediate acknowledgement or use Respond to Weixin for text, image, file, and video replies through the Trigger's credentials.
 - **Attachments**: Download incoming media automatically or on demand.
