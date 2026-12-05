@@ -2,12 +2,6 @@
 
 Connect Weixin direct messages to n8n workflows and AI Agents.
 
-> [!NOTE]
-> Targets n8n 2.50.7 with one main process, regular execution mode, and the v1 engine.
-
-> [!WARNING]
-> Existing reply connections cannot resume after process restarts or node reloads.
-
 ## Features
 
 Two nodes and a terminal login script handle messages, conversations, attachments, and replies.
