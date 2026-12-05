@@ -1,0 +1,50 @@
+{
+  "name": "n8n-nodes-n8n-weixin",
+  "version": "0.2.0",
+  "description": "Weixin message and conversation channel for n8n",
+  "license": "MIT",
+  "author": "ZHA30",
+  "keywords": [
+    "n8n-community-node-package"
+  ],
+  "engines": {
+    "node": ">=22.16"
+  },
+  "files": [
+    "dist",
+    "scripts"
+  ],
+  "scripts": {
+    "build": "n8n-node build",
+    "dev": "n8n-node dev",
+    "lint": "eslint credentials nodes scripts",
+    "test": "npm run build && node --test tests/*.test.cjs tests/*.test.mjs",
+    "login": "node scripts/login.mjs"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": false,
+    "credentials": [
+      "dist/credentials/WeixinApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/WeixinTrigger/WeixinTrigger.node.js",
+      "dist/nodes/RespondToWeixin/RespondToWeixin.node.js"
+    ]
+  },
+  "dependencies": {
+    "lossless-json": "4.3.0",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "1.4.3",
+    "@types/node": "22.19.11",
+    "eslint": "9.39.4",
+    "n8n-workflow": "2.50.6",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.57.1"
+  },
+  "peerDependencies": {
+    "n8n-workflow": ">=2.50.6 <3"
+  }
+}
