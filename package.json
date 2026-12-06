@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-n8n-weixin",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Weixin message and conversation channel for n8n",
   "license": "MIT",
   "author": "ZHA30",
@@ -46,5 +46,9 @@
   },
   "peerDependencies": {
     "n8n-workflow": ">=2.50.6 <3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZHA30/n8n-nodes-n8n-weixin.git"
   }
 }
