@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-n8n-weixin",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Weixin message and conversation channel for n8n",
   "license": "MIT",
   "author": "ZHA30",
