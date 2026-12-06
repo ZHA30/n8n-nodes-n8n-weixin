@@ -58,6 +58,7 @@ export interface SendResponse {
 /** Safe to surface in execution data; upstream bodies, URLs and tokens are excluded. */
 export class WeixinApiError extends Error {
 	readonly expired: boolean;
+	readonly authenticationFailed: boolean;
 	constructor(
 		message: string,
 		readonly code?: number,
@@ -67,6 +68,7 @@ export class WeixinApiError extends Error {
 		super(message);
 		this.name = 'WeixinApiError';
 		this.expired = code === -14;
+		this.authenticationFailed = this.expired || code === 401 || code === 403;
 	}
 }
 

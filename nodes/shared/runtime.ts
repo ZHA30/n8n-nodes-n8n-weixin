@@ -21,6 +21,8 @@ interface Subscription extends RoutedEntrypoint {
   tasks: Set<Promise<void>>;
 }
 const receivers = new Map<string, Promise<AccountReceiver>>();
+const AUTH_RETRY_MS = 60 * 60 * 1000;
+const POLL_WARNING_INTERVAL_MS = 5 * 60 * 1000;
 
 export function validateCommand(command: string): void {
   if (!isValidEntryCommand(command)) {
@@ -214,15 +216,38 @@ class AccountReceiver {
       await this.client.notifyStart(signal).catch(() => undefined);
       await this.schedulePending();
       let failures = 0;
+      let unavailable = false;
+      let nextWarningAt = 0;
       while (!signal.aborted) {
         let response;
-        try { response = await this.client.getUpdates(this.store.cursor, signal); failures = 0; }
+        try {
+          response = await this.client.getUpdates(this.store.cursor, signal);
+          if (unavailable) this.entries.values().next().value?.context.logger.info('Weixin polling recovered. Shared Trigger listeners are receiving again.');
+          failures = 0;
+          unavailable = false;
+          nextWarningAt = 0;
+        }
         catch (error) {
           if (signal.aborted) break;
-          if (error instanceof WeixinApiError && error.expired) throw error;
+          // Keep the shared receiver registered: emitError would fan out to every
+          // workflow and can cause the host to repeatedly reactivate invalid tokens.
+          if (error instanceof WeixinApiError && error.authenticationFailed) {
+            // Manual listening is exclusive and should surface invalid credentials
+            // immediately in the editor instead of appearing to wait for messages.
+            if (this.entries.values().next().value?.context.getMode() === 'manual') throw error;
+            unavailable = true;
+            failures = 0;
+            this.entries.values().next().value?.context.logger.warn('Weixin authentication failed. Polling for all Triggers sharing this bot is paused for one hour before retrying. Run the login script, update the credential, then deactivate all Triggers for this bot and reactivate them to resume immediately.');
+            await delay(AUTH_RETRY_MS, undefined, { signal });
+            continue;
+          }
           if (!(error instanceof WeixinApiError && error.timeout)) {
             failures++;
-            if (failures >= 3) for (const entry of this.entries.values()) entry.context.logger.warn('Weixin polling is retrying after repeated connection failures.');
+            unavailable = true;
+            if (failures >= 3 && Date.now() >= nextWarningAt) {
+              this.entries.values().next().value?.context.logger.warn('Weixin polling is retrying after repeated connection failures. This warning is shared across this bot\'s Triggers and limited to once every five minutes.');
+              nextWarningAt = Date.now() + POLL_WARNING_INTERVAL_MS;
+            }
             await delay(Math.min(30_000, 1000 * 2 ** Math.min(failures, 5)), undefined, { signal });
           }
           continue;
